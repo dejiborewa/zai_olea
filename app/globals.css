@@ -1,26 +1,37 @@
 @import "tailwindcss";
 
+/* ─── Brand Colors ───────────────────────────────────────────────────────────
+   Swap these three variables to retheme the entire site.
+   primary   → main action color (buttons, active states, accents)
+   secondary → supporting color (cards, subtle backgrounds, tags)
+   tertiary  → highlight / contrast color (links, hover rings, badges)
+──────────────────────────────────────────────────────────────────────────── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --primary:   #1a1a1a;
+  --secondary: #f0ece6;
+  --tertiary:  #8b7355;
+
+  /* Surface & text */
+  --background: #fafaf8;
+  --foreground: #1a1a1a;
+  --muted:      #6b6b6b;
+  --border:     #e8e3dc;
 }
 
+/* ─── Tailwind v4 theme registration ─────────────────────────────────────── */
 @theme inline {
+  --color-primary:    var(--primary);
+  --color-secondary:  var(--secondary);
+  --color-tertiary:   var(--tertiary);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-muted:      var(--muted);
+  --color-border:     var(--border);
+  --font-sans:        var(--font-rubik);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-rubik), Arial, Helvetica, sans-serif;
 }
