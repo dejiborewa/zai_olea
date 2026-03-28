@@ -1,15 +1,9 @@
+import Image from 'next/image'
 import { notFound } from 'next/navigation'
 import { getProductBySlug, getRelatedProducts } from '@/lib/data'
 import { formatPrice } from '@/lib/utils'
 import AddToCartButton from '@/components/AddToCartButton'
 import ProductCard from '@/components/ProductCard'
-
-const SCENT_GRADIENTS: Record<string, string> = {
-  'Tropical Breeze': 'from-amber-100 to-orange-100',
-  Signature: 'from-stone-100 to-amber-50',
-  'Dark Leather': 'from-stone-200 to-stone-300',
-  'Pure Blossom': 'from-rose-50 to-pink-100',
-}
 
 export default async function ProductPage({
   params,
@@ -21,19 +15,21 @@ export default async function ProductPage({
   if (!product) notFound()
 
   const related = await getRelatedProducts(product)
-  const gradient = SCENT_GRADIENTS[product.scent] ?? 'from-stone-100 to-stone-200'
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
       {/* Product detail */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-12 mb-24">
-        {/* Image placeholder */}
-        <div
-          className={`aspect-square bg-gradient-to-br ${gradient} flex items-center justify-center`}
-        >
-          <span className="text-[10px] tracking-[0.3em] uppercase text-muted opacity-40">
-            {product.scent}
-          </span>
+        {/* Image */}
+        <div className="aspect-square relative overflow-hidden">
+          <Image
+            src="/signature.jpeg"
+            alt={product.name}
+            fill
+            className="object-cover"
+            sizes="(max-width: 640px) 100vw, 50vw"
+            priority
+          />
         </div>
 
         {/* Info */}

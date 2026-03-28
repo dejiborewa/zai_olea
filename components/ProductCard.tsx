@@ -1,26 +1,19 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import type { Product } from '@/lib/types'
 import { formatPrice } from '@/lib/utils'
 
-const SCENT_GRADIENTS: Record<string, string> = {
-  'Tropical Breeze': 'from-amber-100 to-orange-100',
-  Signature: 'from-stone-100 to-amber-50',
-  'Dark Leather': 'from-stone-200 to-stone-300',
-  'Pure Blossom': 'from-rose-50 to-pink-100',
-}
-
 export default function ProductCard({ product }: { product: Product }) {
-  const gradient =
-    SCENT_GRADIENTS[product.scent] ?? 'from-stone-100 to-stone-200'
-
   return (
     <Link href={`/shop/${product.slug}`} className="group flex flex-col">
-      <div
-        className={`aspect-square w-full bg-gradient-to-br ${gradient} flex items-center justify-center overflow-hidden`}
-      >
-        <span className="text-[10px] tracking-[0.3em] uppercase text-muted opacity-50 group-hover:opacity-80 transition-opacity">
-          {product.scent}
-        </span>
+      <div className="aspect-square w-full overflow-hidden relative">
+        <Image
+          src="/signature.jpeg"
+          alt={product.name}
+          fill
+          className="object-cover group-hover:scale-105 transition-transform duration-500"
+          sizes="(max-width: 640px) 50vw, 33vw"
+        />
       </div>
       <div className="mt-4 flex flex-col gap-1">
         <p className="text-[10px] tracking-[0.2em] uppercase text-muted">
