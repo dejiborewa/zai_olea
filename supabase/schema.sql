@@ -40,10 +40,121 @@ create table if not exists orders (
 insert into categories (name, slug) values
   ('Body Oils',      'body-oils'),
   ('Reed Diffusers', 'reed-diffusers'),
-  ('Car Diffusers',  'car-diffusers')
-on conflict (slug) do nothing;
+  ('Car Diffusers',  'car-diffusers'),
+  ('Incense', 'incense')
+on conflict (slug) do nothing
+returning *;
 
 -- ─── Seed products ────────────────────────────────────────────────────────────
--- Run `select id, slug from categories;` first to get the UUIDs, then replace below.
--- insert into products (name, slug, description, price, category_id, stock_quantity, featured, size, scent)
--- values (...);
+insert into products (name, slug, description, price, category_id, stock_quantity, images, featured, size, scent)
+values
+  (
+    'Tropical Breeze Body Oil',
+    'tropical-breeze-body-oil',
+    'A refreshing blend of tropical fruits and warm florals that transports you to sun-drenched shores. Notes of mango, coconut and hibiscus leave skin luminous and lightly scented all day.',
+    12000,
+    (select id from categories where slug = 'body-oils'),
+    25,
+    array['ZaiOlea/tropical_breeze_tme8tu.jpg'],
+    true,
+    '100ml',
+    'Tropical Breeze'
+  ),
+  (
+    'Signature Body Oil',
+    'signature-body-oil',
+    'Our iconic scent. A sophisticated blend of warm musks, vanilla and light woodsy notes. Deeply nourishing and long-lasting — this is the fragrance that defines Zai Olea.',
+    12000,
+    (select id from categories where slug = 'body-oils'),
+    30,
+    array['ZaiOlea/signature_body_oil_xwnhhf.jpg'],
+    true,
+    '100ml',
+    'Signature'
+  ),
+  (
+    'Dark Leather Body Oil',
+    'dark-leather-body-oil',
+    'Bold and intoxicating. Rich notes of leather, oud and dark amber create a statement scent that lingers beautifully on skin. For those who wear their confidence.',
+    12000,
+    (select id from categories where slug = 'body-oils'),
+    20,
+    array['ZaiOlea/dark_leather_oagog0.jpg'],
+    true,
+    '100ml',
+    'Dark Leather'
+  ),
+  (
+    'Signature Reed Diffuser',
+    'signature-reed-diffuser',
+    'Fill your space with our beloved Signature scent. Warm musks and subtle vanilla create an inviting atmosphere that greets you at the door and lingers through every room.',
+    15000,
+    (select id from categories where slug = 'reed-diffusers'),
+    15,
+    array['ZaiOlea/signature_diffuser_ad1wk3.jpg'],
+    true,
+    '100ml',
+    'Signature'
+  ),
+  (
+    'Pure Blossom Reed Diffuser',
+    'pure-blossom-reed-diffuser',
+    'Light and airy. Delicate notes of white flowers, peony and fresh linen create a clean, uplifting ambiance perfect for living spaces and bedrooms.',
+    15000,
+    (select id from categories where slug = 'reed-diffusers'),
+    18,
+    array['ZaiOlea/pure_blossom_jcbkub.jpg'],
+    false,
+    '100ml',
+    'Pure Blossom'
+  ),
+  (
+    'Signature Car Diffuser',
+    'signature-car-diffuser',
+    'Bring the Zai Olea Signature experience to every drive. Long-lasting scent in a sleek, compact design that clips to any vent.',
+    3500,
+    (select id from categories where slug = 'car-diffusers'),
+    40,
+    array['ZaiOlea/car_diffuser_uimz3o.jpg'],
+    false,
+    '10ml',
+    'Signature'
+  ),
+  (
+    'Pure Blossom Car Diffuser',
+    'pure-blossom-car-diffuser',
+    'Fresh florals and clean linen for a serene daily commute. Our Pure Blossom scent in a travel-ready, vent-clip format.',
+    3500,
+    (select id from categories where slug = 'car-diffusers'),
+    35,
+    array['ZaiOlea/car_diffuser_uimz3o.jpg'],
+    false,
+    '10ml',
+    'Pure Blossom'
+  ),
+  (
+    'Signature Incense',
+    'signature-incense',
+    'Our beloved Signature scent in incense form. Each stick fills your space with warm musks, vanilla and subtle woods — a slow, meditative burn for moments of stillness.',
+    30000,
+    (select id from categories where slug = 'incense'),
+    30,
+    array['ZaiOlea/signature_incense_xzhkyk.jpg', 'ZaiOlea/sincense_open_bottle_h173gm.jpg'],
+    false,
+    '',
+    'Signature'
+  ),
+  (
+    'Oud Incense',
+    'oud-incense',
+    'Deep, resinous oud smoke with hints of dark amber and spice. Rich and grounding, this incense transforms any room into a sanctuary.',
+    30000,
+    (select id from categories where slug = 'incense'),
+    30,
+    array['ZaiOlea/signature_oud_iwrte5.jpg', 'ZaiOlea/sincense_open_bottle_h173gm.jpg'],
+    false,
+    '',
+    'Oud'
+  )
+on conflict (slug) do nothing
+returning *;

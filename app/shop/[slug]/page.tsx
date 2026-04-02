@@ -1,9 +1,11 @@
-import Image from 'next/image'
 import { notFound } from 'next/navigation'
 import { getProductBySlug, getRelatedProducts } from '@/lib/data'
 import { formatPrice } from '@/lib/utils'
+import { cloudinaryUrl } from '@/lib/cloudinary'
 import AddToCartButton from '@/components/AddToCartButton'
 import ProductCard from '@/components/ProductCard'
+import ImageSlider from '@/components/ImageSlider'
+import ProductImagePlaceholder from '@/components/ProductImagePlaceholder'
 
 export default async function ProductPage({
   params,
@@ -22,14 +24,20 @@ export default async function ProductPage({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-12 mb-24">
         {/* Image */}
         <div className="aspect-square relative overflow-hidden">
-          <Image
-            src="/signature.jpeg"
-            alt={product.name}
-            fill
-            className="object-cover"
-            sizes="(max-width: 640px) 100vw, 50vw"
-            priority
-          />
+          {product.images.length > 0 ? (
+            <ImageSlider
+              images={product.images.map(id => cloudinaryUrl(id, 'w_1200,q_auto,f_auto'))}
+              alt={product.name}
+              sizes="(max-width: 640px) 100vw, 50vw"
+              priority
+            />
+          ) : (
+            <ProductImagePlaceholder
+              name={product.name}
+              scent={product.scent}
+              slug={product.slug}
+            />
+          )}
         </div>
 
         {/* Info */}

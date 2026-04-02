@@ -2,18 +2,30 @@ import Image from 'next/image'
 import Link from 'next/link'
 import type { Product } from '@/lib/types'
 import { formatPrice } from '@/lib/utils'
+import { cloudinaryUrl } from '@/lib/cloudinary'
+import ProductImagePlaceholder from '@/components/ProductImagePlaceholder'
 
 export default function ProductCard({ product }: { product: Product }) {
+  const imageSrc = product.images[0] ? cloudinaryUrl(product.images[0]) : null
+
   return (
     <Link href={`/shop/${product.slug}`} className="group flex flex-col">
       <div className="aspect-square w-full overflow-hidden relative">
-        <Image
-          src="/signature.jpeg"
-          alt={product.name}
-          fill
-          className="object-cover group-hover:scale-105 transition-transform duration-500"
-          sizes="(max-width: 640px) 50vw, 33vw"
-        />
+        {imageSrc ? (
+          <Image
+            src={imageSrc}
+            alt={product.name}
+            fill
+            className="object-cover group-hover:scale-105 transition-transform duration-500"
+            sizes="(max-width: 640px) 50vw, 33vw"
+          />
+        ) : (
+          <ProductImagePlaceholder
+            name={product.name}
+            scent={product.scent}
+            slug={product.slug}
+          />
+        )}
       </div>
       <div className="mt-4 flex flex-col gap-1">
         <p className="text-[10px] tracking-[0.2em] uppercase text-muted">

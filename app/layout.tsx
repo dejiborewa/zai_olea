@@ -23,7 +23,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <Script
           src="https://js.paystack.co/v1/inline.js"
-          strategy="beforeInteractive"
+          strategy="afterInteractive"
         />
         <Navbar />
         <main className="flex-1">{children}</main>

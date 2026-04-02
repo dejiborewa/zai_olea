@@ -1,10 +1,13 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useCartStore } from '@/store/cart'
 
 export default function CartIcon() {
   const itemCount = useCartStore((s) => s.itemCount())
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
 
   return (
     <Link href="/cart" className="relative flex items-center">
@@ -23,7 +26,7 @@ export default function CartIcon() {
         <line x1="3" y1="6" x2="21" y2="6" />
         <path d="M16 10a4 4 0 0 1-8 0" />
       </svg>
-      {itemCount > 0 && (
+      {mounted && itemCount > 0 && (
         <span className="absolute -top-1.5 -right-2 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-background text-[10px] font-medium">
           {itemCount}
         </span>

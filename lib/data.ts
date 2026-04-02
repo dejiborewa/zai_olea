@@ -1,8 +1,14 @@
-import { categories as mockCategories, products as mockProducts } from './mock-data'
+import { getSupabase } from './supabase'
 import type { Category, Product } from './types'
 
 export async function getCategories(): Promise<Category[]> {
-  return mockCategories
+  const { data, error } = await getSupabase()
+    .from('categories')
+    .select('id, name, slug')
+    .order('name')
+
+  if (error) throw new Error(error.message)
+  return data
 }
 
 export async function getProducts(params?: {
@@ -10,48 +16,60 @@ export async function getProducts(params?: {
   q?: string
   featured?: boolean
 }): Promise<Product[]> {
-  let result = [...mockProducts]
+  let query = getSupabase()
+    .from('products')
+    .select('*, category:categories(id, name, slug)')
 
   if (params?.featured) {
-    result = result.filter((p) => p.featured)
+    query = query.eq('featured', true)
   }
 
   if (params?.category) {
-    const cat = mockCategories.find((c) => c.slug === params.category)
-    if (cat) result = result.filter((p) => p.category_id === cat.id)
+    query = query.eq('categories.slug', params.category)
   }
 
   if (params?.q) {
-    const q = params.q.toLowerCase()
-    result = result.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.description.toLowerCase().includes(q) ||
-        p.scent.toLowerCase().includes(q)
+    query = query.or(
+      `name.ilike.%${params.q}%,description.ilike.%${params.q}%,scent.ilike.%${params.q}%`
     )
   }
 
-  return result.map((p) => ({
-    ...p,
-    category: mockCategories.find((c) => c.id === p.category_id),
-  }))
+  const { data, error } = await query.order('created_at', { ascending: false })
+
+  if (error) throw new Error(error.message)
+
+  // category filter via join requires client-side filtering since PostgREST
+  // doesn't support WHERE on embedded relations in the same query
+  if (params?.category) {
+    return (data as Product[]).filter((p) => p.category?.slug === params.category)
+  }
+
+  return data as Product[]
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
-  const product = mockProducts.find((p) => p.slug === slug)
-  if (!product) return null
-  return {
-    ...product,
-    category: mockCategories.find((c) => c.id === product.category_id),
+  const { data, error } = await getSupabase()
+    .from('products')
+    .select('*, category:categories(id, name, slug)')
+    .eq('slug', slug)
+    .single()
+
+  if (error) {
+    if (error.code === 'PGRST116') return null // no rows
+    throw new Error(error.message)
   }
+
+  return data as Product
 }
 
 export async function getRelatedProducts(product: Product): Promise<Product[]> {
-  return mockProducts
-    .filter((p) => p.category_id === product.category_id && p.id !== product.id)
-    .slice(0, 3)
-    .map((p) => ({
-      ...p,
-      category: mockCategories.find((c) => c.id === p.category_id),
-    }))
+  const { data, error } = await getSupabase()
+    .from('products')
+    .select('*, category:categories(id, name, slug)')
+    .eq('category_id', product.category_id)
+    .neq('id', product.id)
+    .limit(3)
+
+  if (error) throw new Error(error.message)
+  return data as Product[]
 }
