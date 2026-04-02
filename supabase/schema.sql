@@ -6,7 +6,7 @@ create table if not exists categories (
   created_at timestamptz not null default now()
 );
 
--- ─── Products ─────────────────────────────────────────────────────────────────
+-- ─── Products ────────────────────────────────────────────────────────────────
 create table if not exists products (
   id             uuid        primary key default gen_random_uuid(),
   name           text        not null,
