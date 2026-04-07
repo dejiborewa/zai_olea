@@ -1,4 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
+import { createBrowserClient } from '@supabase/ssr'
 
 let _client: SupabaseClient | null = null
 
@@ -27,4 +28,12 @@ export function getSupabaseAdmin(): SupabaseClient {
     )
   }
   return createClient(url, key)
+}
+
+// SSR-aware browser client — use in Client Components.
+export function createBrowserSupabaseClient() {
+  return createBrowserClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  )
 }
