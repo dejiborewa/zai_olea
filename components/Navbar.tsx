@@ -43,7 +43,7 @@ export default async function Navbar() {
               >
                 Account
               </Link>
-              <form action={logout}>
+              <form action={logout} className="flex items-center">
                 <button
                   type="submit"
                   className="text-xs tracking-wider uppercase text-muted hover:text-foreground transition-colors"

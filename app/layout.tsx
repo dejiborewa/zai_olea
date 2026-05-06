@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import { Rubik } from 'next/font/google'
-import Script from 'next/script'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import './globals.css'
@@ -21,10 +20,6 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${rubik.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <Script
-          src="https://js.paystack.co/v1/inline.js"
-          strategy="afterInteractive"
-        />
         <Navbar />
         <main className="flex-1">{children}</main>
         <Footer />

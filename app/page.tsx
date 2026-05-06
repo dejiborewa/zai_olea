@@ -10,17 +10,17 @@ export default async function HomePage() {
     <>
       {/* Hero */}
       <section className="flex min-h-[85vh] flex-col items-center justify-center px-4 text-center">
-        <p className="text-[10px] tracking-[0.4em] uppercase text-muted mb-6">
+        <p className="animate-fade-up text-[10px] tracking-[0.4em] uppercase text-muted mb-6">
           Scent for body &amp; home
         </p>
-        <h1 className="text-5xl sm:text-7xl font-light tracking-tight leading-none mb-8 max-w-2xl">
+        <h1 className="animate-fade-up delay-200 text-5xl sm:text-7xl font-light tracking-tight leading-none mb-8 max-w-2xl">
           Wear your<br />signature scent.
         </h1>
-        <p className="text-sm text-muted max-w-sm leading-relaxed mb-10">
+        <p className="animate-fade-up delay-300 text-sm text-muted max-w-sm leading-relaxed mb-10">
           Thoughtfully crafted body oils and home diffusers for those who
           believe scent is the most intimate luxury.
         </p>
-        <Link href="/shop">
+        <Link href="/shop" className="animate-fade-up delay-400">
           <Button size="lg">Explore the Collection</Button>
         </Link>
       </section>
