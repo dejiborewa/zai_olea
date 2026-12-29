@@ -35,8 +35,8 @@ export interface CheckoutFormData {
   email: string
   phone: string
   address: string
+  /** Lagos delivery area */
   city: string
-  state: string
 }
 
 export interface Order {
@@ -47,6 +47,8 @@ export interface Order {
   shipping_address: string
   items: CartItem[]
   subtotal?: number
+  delivery_fee?: number
+  delivery_region?: string | null
   total: number
   status: 'pending' | 'paid' | 'fulfilled' | 'cancelled'
   paystack_ref: string

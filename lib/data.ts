@@ -1,14 +1,24 @@
-import { getSupabase } from './supabase'
-import type { Category, Product } from './types'
+import { getSql } from './db'
+import type { Category, Order, Product } from './types'
+
+// numeric columns come back from Postgres as strings, so price is cast to
+// float8; timestamps are returned as ISO strings to match the app's types.
+const PRODUCT_SELECT = `
+  select
+    p.id, p.name, p.slug, p.description,
+    p.price::float8 as price,
+    p.category_id, p.stock_quantity, p.images, p.featured, p.size, p.scent,
+    to_json(p.created_at) #>> '{}' as created_at,
+    case when c.id is null then null
+         else json_build_object('id', c.id, 'name', c.name, 'slug', c.slug)
+    end as category
+  from products p
+  left join categories c on c.id = p.category_id
+`
 
 export async function getCategories(): Promise<Category[]> {
-  const { data, error } = await getSupabase()
-    .from('categories')
-    .select('id, name, slug')
-    .order('name')
-
-  if (error) throw new Error(error.message)
-  return data
+  const rows = await getSql().query('select id, name, slug from categories order by name')
+  return rows as Category[]
 }
 
 export async function getProducts(params?: {
@@ -16,60 +26,116 @@ export async function getProducts(params?: {
   q?: string
   featured?: boolean
 }): Promise<Product[]> {
-  let query = getSupabase()
-    .from('products')
-    .select('*, category:categories(id, name, slug)')
+  const where: string[] = []
+  const values: unknown[] = []
 
   if (params?.featured) {
-    query = query.eq('featured', true)
+    where.push('p.featured = true')
   }
 
   if (params?.category) {
-    query = query.eq('categories.slug', params.category)
+    values.push(params.category)
+    where.push(`c.slug = $${values.length}`)
   }
 
   if (params?.q) {
-    query = query.or(
-      `name.ilike.%${params.q}%,description.ilike.%${params.q}%,scent.ilike.%${params.q}%`
-    )
+    values.push(`%${params.q}%`)
+    const n = values.length
+    where.push(`(p.name ilike $${n} or p.description ilike $${n} or p.scent ilike $${n})`)
   }
 
-  const { data, error } = await query.order('created_at', { ascending: false })
+  const text =
+    PRODUCT_SELECT +
+    (where.length ? ` where ${where.join(' and ')}` : '') +
+    ' order by p.created_at desc'
 
-  if (error) throw new Error(error.message)
-
-  // category filter via join requires client-side filtering since PostgREST
-  // doesn't support WHERE on embedded relations in the same query
-  if (params?.category) {
-    return (data as Product[]).filter((p) => p.category?.slug === params.category)
-  }
-
-  return data as Product[]
+  const rows = await getSql().query(text, values)
+  return rows as Product[]
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
-  const { data, error } = await getSupabase()
-    .from('products')
-    .select('*, category:categories(id, name, slug)')
-    .eq('slug', slug)
-    .single()
-
-  if (error) {
-    if (error.code === 'PGRST116') return null // no rows
-    throw new Error(error.message)
-  }
-
-  return data as Product
+  const rows = await getSql().query(`${PRODUCT_SELECT} where p.slug = $1 limit 1`, [slug])
+  return (rows[0] as Product | undefined) ?? null
 }
 
 export async function getRelatedProducts(product: Product): Promise<Product[]> {
-  const { data, error } = await getSupabase()
-    .from('products')
-    .select('*, category:categories(id, name, slug)')
-    .eq('category_id', product.category_id)
-    .neq('id', product.id)
-    .limit(3)
+  const rows = await getSql().query(
+    `${PRODUCT_SELECT} where p.category_id = $1 and p.id <> $2 limit 3`,
+    [product.category_id, product.id]
+  )
+  return rows as Product[]
+}
 
-  if (error) throw new Error(error.message)
-  return data as Product[]
+export async function getProductsByIds(ids: string[]): Promise<Product[]> {
+  if (ids.length === 0) return []
+  const rows = await getSql().query(`${PRODUCT_SELECT} where p.id = any($1::uuid[])`, [ids])
+  return rows as Product[]
+}
+
+const ORDER_COLUMNS = `
+  id, customer_name, customer_email, customer_phone, shipping_address, items,
+  subtotal::float8 as subtotal, delivery_fee::float8 as delivery_fee, delivery_region,
+  total::float8 as total, status, paystack_ref,
+  to_json(created_at) #>> '{}' as created_at
+`
+
+/** Orders the customer actually paid for; abandoned checkouts stay hidden */
+export async function getOrdersByEmail(email: string): Promise<Order[]> {
+  const rows = await getSql().query(
+    `select ${ORDER_COLUMNS} from orders
+     where customer_email = $1 and status <> 'pending'
+     order by created_at desc`,
+    [email]
+  )
+  return rows as Order[]
+}
+
+export async function getOrderByRef(paystackRef: string): Promise<Order | null> {
+  const rows = await getSql().query(
+    `select ${ORDER_COLUMNS} from orders where paystack_ref = $1 limit 1`,
+    [paystackRef]
+  )
+  return (rows[0] as Order | undefined) ?? null
+}
+
+export type NewOrder = Omit<Order, 'id' | 'created_at' | 'status'> & {
+  subtotal: number
+  delivery_fee: number
+  delivery_region: string
+}
+
+/** Saves an order the server has priced, before payment. Status is 'pending'. */
+export async function createPendingOrder(order: NewOrder): Promise<Order> {
+  const rows = await getSql().query(
+    `insert into orders
+       (customer_name, customer_email, customer_phone, shipping_address, items,
+        subtotal, delivery_fee, delivery_region, total, status, paystack_ref)
+     values ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, $9, 'pending', $10)
+     returning ${ORDER_COLUMNS}`,
+    [
+      order.customer_name,
+      order.customer_email,
+      order.customer_phone,
+      order.shipping_address,
+      JSON.stringify(order.items),
+      order.subtotal,
+      order.delivery_fee,
+      order.delivery_region,
+      order.total,
+      order.paystack_ref,
+    ]
+  )
+  return rows[0] as Order
+}
+
+/**
+ * Moves a pending order to 'paid'. Safe to call twice (the verify route and
+ * the webhook can race): only the first call changes anything.
+ */
+export async function markOrderPaid(paystackRef: string): Promise<Order | null> {
+  await getSql().query(
+    `update orders set status = 'paid' where paystack_ref = $1 and status = 'pending'`,
+    [paystackRef]
+  )
+  return getOrderByRef(paystackRef)
 }

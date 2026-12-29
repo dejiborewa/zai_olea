@@ -1,17 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
-const mockGetUser = vi.fn()
+const mockGetSessionCookie = vi.fn()
 
-vi.mock('@supabase/ssr', () => ({
-  createServerClient: vi.fn(() => ({
-    auth: { getUser: mockGetUser },
-  })),
+vi.mock('better-auth/cookies', () => ({
+  getSessionCookie: mockGetSessionCookie,
 }))
-
-// Provide env vars required by proxy.ts
-process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://test.supabase.co'
-process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'test-anon-key'
 
 describe('proxy', () => {
   beforeEach(() => {
@@ -19,33 +13,32 @@ describe('proxy', () => {
   })
 
   it('redirects unauthenticated request to /account → /login', async () => {
-    mockGetUser.mockResolvedValue({ data: { user: null } })
+    mockGetSessionCookie.mockReturnValue(null)
 
     const { proxy } = await import('@/proxy')
-    const req = new NextRequest('http://localhost/account')
-    const res = await proxy(req)
+    const res = await proxy(new NextRequest('http://localhost/account'))
 
     expect(res.status).toBe(307)
-    expect(res.headers.get('location')).toContain('/login')
+    const location = new URL(res.headers.get('location')!)
+    expect(location.pathname).toBe('/login')
+    expect(location.searchParams.get('next')).toBe('/account')
   })
 
-  it('passes through authenticated request to /account', async () => {
-    mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } } })
+  it('passes through request to /account with a session cookie', async () => {
+    mockGetSessionCookie.mockReturnValue('session-token')
 
     const { proxy } = await import('@/proxy')
-    const req = new NextRequest('http://localhost/account')
-    const res = await proxy(req)
+    const res = await proxy(new NextRequest('http://localhost/account'))
 
     expect(res.status).not.toBe(307)
     expect(res.headers.get('location')).toBeNull()
   })
 
   it('passes through unauthenticated request to /shop (unprotected)', async () => {
-    mockGetUser.mockResolvedValue({ data: { user: null } })
+    mockGetSessionCookie.mockReturnValue(null)
 
     const { proxy } = await import('@/proxy')
-    const req = new NextRequest('http://localhost/shop')
-    const res = await proxy(req)
+    const res = await proxy(new NextRequest('http://localhost/shop'))
 
     expect(res.status).not.toBe(307)
     expect(res.headers.get('location')).toBeNull()

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { createBrowserSupabaseClient } from '@/lib/supabase'
+import { authClient } from '@/lib/auth-client'
 
 export default function GoogleAuthButton({ next }: { next?: string }) {
   const [loading, setLoading] = useState(false)
@@ -10,19 +10,16 @@ export default function GoogleAuthButton({ next }: { next?: string }) {
   async function handleClick() {
     setLoading(true)
     setError(null)
-    const supabase = createBrowserSupabaseClient()
-    const callbackUrl = new URL(`${window.location.origin}/auth/callback`)
-    if (next) callbackUrl.searchParams.set('next', next)
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+    const { error: oauthError } = await authClient.signIn.social({
       provider: 'google',
-      options: {
-        redirectTo: callbackUrl.toString(),
-      },
+      callbackURL: next ?? '/account',
+      errorCallbackURL: '/login?error=auth_callback_failed',
     })
+    // On success the browser is redirected to Google, so only handle failure here.
     if (oauthError) {
-      setError(oauthError.message)
+      setError(oauthError.message ?? 'Google sign-in failed')
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   return (

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import Image from 'next/image'
+import SkeletonImage from '@/components/SkeletonImage'
 
 interface Props {
   images: string[]
@@ -61,10 +61,9 @@ export default function ImageSlider({ images, alt, sizes, priority }: Props) {
             i === current ? 'opacity-100' : 'opacity-0 pointer-events-none'
           }`}
         >
-          <Image
+          <SkeletonImage
             src={src}
             alt={alt}
-            fill
             className={`object-cover${!multiple ? ' group-hover:scale-105 transition-transform duration-500' : ''}`}
             sizes={sizes}
             priority={priority && i === 0}

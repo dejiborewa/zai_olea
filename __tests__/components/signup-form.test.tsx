@@ -3,15 +3,13 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 const mockSignUp = vi.fn()
-const mockSignInWithOAuth = vi.fn()
+const mockSignInSocial = vi.fn()
 
-vi.mock('@/lib/supabase', () => ({
-  createBrowserSupabaseClient: vi.fn(() => ({
-    auth: {
-      signUp: mockSignUp,
-      signInWithOAuth: mockSignInWithOAuth,
-    },
-  })),
+vi.mock('@/lib/auth-client', () => ({
+  authClient: {
+    signUp: { email: (...args: unknown[]) => mockSignUp(...args) },
+    signIn: { social: (...args: unknown[]) => mockSignInSocial(...args) },
+  },
 }))
 
 vi.mock('next/link', () => ({
@@ -34,7 +32,7 @@ describe('SignupPage', () => {
   it('shows error when passwords do not match', async () => {
     const { container } = render(<SignupPage />)
     await userEvent.type(getInput(container, 'email'), 'user@example.com')
-    await userEvent.type(getInput(container, 'password'), 'secret123')
+    await userEvent.type(getInput(container, 'password'), 'Secret123!')
     await userEvent.type(getInput(container, 'confirmPassword'), 'different')
     await userEvent.click(screen.getByRole('button', { name: /create account/i }))
     await waitFor(() => {
@@ -46,12 +44,12 @@ describe('SignupPage', () => {
     mockSignUp.mockResolvedValue({ error: null })
     const { container } = render(<SignupPage />)
     await userEvent.type(getInput(container, 'email'), 'user@example.com')
-    await userEvent.type(getInput(container, 'password'), 'secret123')
-    await userEvent.type(getInput(container, 'confirmPassword'), 'secret123')
+    await userEvent.type(getInput(container, 'password'), 'Secret123!')
+    await userEvent.type(getInput(container, 'confirmPassword'), 'Secret123!')
     await userEvent.click(screen.getByRole('button', { name: /create account/i }))
     await waitFor(() => {
       expect(mockSignUp).toHaveBeenCalledWith(
-        expect.objectContaining({ email: 'user@example.com', password: 'secret123' })
+        expect.objectContaining({ email: 'user@example.com', password: 'Secret123!' })
       )
     })
   })
@@ -60,32 +58,32 @@ describe('SignupPage', () => {
     mockSignUp.mockResolvedValue({ error: null })
     const { container } = render(<SignupPage />)
     await userEvent.type(getInput(container, 'email'), 'user@example.com')
-    await userEvent.type(getInput(container, 'password'), 'secret123')
-    await userEvent.type(getInput(container, 'confirmPassword'), 'secret123')
+    await userEvent.type(getInput(container, 'password'), 'Secret123!')
+    await userEvent.type(getInput(container, 'confirmPassword'), 'Secret123!')
     await userEvent.click(screen.getByRole('button', { name: /create account/i }))
     await waitFor(() => {
       expect(screen.getByText(/check your email/i)).toBeInTheDocument()
     })
   })
 
-  it('shows Supabase error message on failed signup', async () => {
+  it('shows auth error message on failed signup', async () => {
     mockSignUp.mockResolvedValue({ error: { message: 'Email already registered' } })
     const { container } = render(<SignupPage />)
     await userEvent.type(getInput(container, 'email'), 'user@example.com')
-    await userEvent.type(getInput(container, 'password'), 'secret123')
-    await userEvent.type(getInput(container, 'confirmPassword'), 'secret123')
+    await userEvent.type(getInput(container, 'password'), 'Secret123!')
+    await userEvent.type(getInput(container, 'confirmPassword'), 'Secret123!')
     await userEvent.click(screen.getByRole('button', { name: /create account/i }))
     await waitFor(() => {
       expect(screen.getByText('Email already registered')).toBeInTheDocument()
     })
   })
 
-  it('calls signInWithOAuth when Google button is clicked', async () => {
-    mockSignInWithOAuth.mockResolvedValue({})
+  it('calls signIn.social when Google button is clicked', async () => {
+    mockSignInSocial.mockResolvedValue({})
     render(<SignupPage />)
     await userEvent.click(screen.getByRole('button', { name: /continue with google/i }))
     await waitFor(() => {
-      expect(mockSignInWithOAuth).toHaveBeenCalledWith(
+      expect(mockSignInSocial).toHaveBeenCalledWith(
         expect.objectContaining({ provider: 'google' })
       )
     })

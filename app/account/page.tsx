@@ -1,25 +1,19 @@
-import { createServerSupabaseClient } from '@/lib/supabase.server'
+import { redirect } from 'next/navigation'
+import { getSession } from '@/lib/session'
+import { getOrdersByEmail } from '@/lib/data'
 import { formatPrice } from '@/lib/utils'
-import type { Order } from '@/lib/types'
 
 export const metadata = {
   title: 'My Account — Zai Olea',
 }
 
 export default async function AccountPage() {
-  const supabase = await createServerSupabaseClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const session = await getSession()
+  // proxy.ts only checks that a session cookie exists; verify it here.
+  if (!session) redirect('/login?next=/account')
+  const { user } = session
 
-  // Middleware guarantees user is set here, but type-narrowing for safety
-  if (!user) return null
-
-  const { data: orders } = await supabase
-    .from('orders')
-    .select('*')
-    .eq('customer_email', user.email)
-    .order('created_at', { ascending: false })
+  const orders = await getOrdersByEmail(user.email)
 
   return (
     <div className="mx-auto max-w-4xl px-4 sm:px-6 py-16">
@@ -36,7 +30,7 @@ export default async function AccountPage() {
         <p className="text-sm text-muted">No orders yet.</p>
       ) : (
         <div className="flex flex-col gap-6">
-          {(orders as Order[]).map((order) => (
+          {orders.map((order) => (
             <div
               key={order.paystack_ref}
               className="border border-border p-5 flex flex-col gap-3"

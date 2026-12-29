@@ -1,13 +1,13 @@
 'use client'
 
 import Link from 'next/link'
-import Image from 'next/image'
+import SkeletonImage from '@/components/SkeletonImage'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useCartStore } from '@/store/cart'
 import { formatPrice } from '@/lib/utils'
 import Button from '@/components/ui/Button'
-import { createBrowserSupabaseClient } from '@/lib/supabase'
+import { authClient } from '@/lib/auth-client'
 
 const SESSION_DURATION_MS = 30 * 60 * 1000
 
@@ -18,9 +18,9 @@ export default function CartPage() {
   const [isSignedIn, setIsSignedIn] = useState(false)
 
   useEffect(() => {
-    createBrowserSupabaseClient()
-      .auth.getUser()
-      .then(({ data }) => setIsSignedIn(!!data.user))
+    authClient
+      .getSession()
+      .then(({ data }) => setIsSignedIn(!!data?.user))
   }, [])
 
   function startGuestCheckout() {
@@ -52,10 +52,9 @@ export default function CartPage() {
           <div key={item.id} className="flex gap-6 py-6">
             <div className="relative w-20 h-20 bg-secondary shrink-0 overflow-hidden">
               {item.image && (
-                <Image
+                <SkeletonImage
                   src={`https://res.cloudinary.com/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload/w_160,q_auto,f_auto/${item.image}`}
                   alt={item.name}
-                  fill
                   className="object-cover"
                   sizes="80px"
                 />

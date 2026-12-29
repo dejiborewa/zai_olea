@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import Link from 'next/link'
-import { createBrowserSupabaseClient } from '@/lib/supabase'
+import { authClient } from '@/lib/auth-client'
 import GoogleAuthButton from '@/components/GoogleAuthButton'
 
 const PASSWORD_RULES = [
@@ -179,16 +179,14 @@ export default function SignupPage() {
   async function onSubmit(data: FormData) {
     setLoading(true)
     setServerError(null)
-    const supabase = createBrowserSupabaseClient()
-    const { error } = await supabase.auth.signUp({
+    const { error } = await authClient.signUp.email({
       email: data.email,
       password: data.password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
-      },
+      name: data.email.split('@')[0],
+      callbackURL: '/account',
     })
     if (error) {
-      setServerError(error.message)
+      setServerError(error.message ?? 'Sign up failed. Please try again.')
       setLoading(false)
       return
     }

@@ -55,6 +55,14 @@ export default function OrderConfirmationPage() {
             </div>
           ))}
         </div>
+        {order.delivery_fee != null && (
+          <div className="flex justify-between text-sm pt-3 mt-1 border-t border-border">
+            <span className="text-muted">
+              Delivery{order.delivery_region && <span className="text-xs"> &middot; {order.delivery_region}</span>}
+            </span>
+            <span>{formatPrice(order.delivery_fee)}</span>
+          </div>
+        )}
         <div className="flex justify-between font-medium text-sm pt-4 mt-4 border-t border-border">
           <span>Total Paid</span>
           <span>{formatPrice(order.total)}</span>

@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import SkeletonImage from '@/components/SkeletonImage'
 import Link from 'next/link'
 import type { Product } from '@/lib/types'
 import { formatPrice } from '@/lib/utils'
@@ -12,10 +12,9 @@ export default function ProductCard({ product }: { product: Product }) {
     <Link href={`/shop/${product.slug}`} className="group flex flex-col">
       <div className="aspect-square w-full overflow-hidden relative">
         {imageSrc ? (
-          <Image
+          <SkeletonImage
             src={imageSrc}
             alt={product.name}
-            fill
             className="object-cover group-hover:scale-105 transition-transform duration-500"
             sizes="(max-width: 640px) 50vw, 33vw"
           />
