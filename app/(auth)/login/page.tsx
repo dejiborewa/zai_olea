@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import Link from 'next/link'
-import { createBrowserSupabaseClient } from '@/lib/supabase'
+import { authClient } from '@/lib/auth-client'
 import GoogleAuthButton from '@/components/GoogleAuthButton'
 
 const schema = z.object({
@@ -94,13 +94,16 @@ function LoginForm() {
   async function onSubmit(data: FormData) {
     setLoading(true)
     setServerError(null)
-    const supabase = createBrowserSupabaseClient()
-    const { error } = await supabase.auth.signInWithPassword({
+    const { error } = await authClient.signIn.email({
       email: data.email,
       password: data.password,
     })
     if (error) {
-      setServerError(error.message)
+      setServerError(
+        error.code === 'EMAIL_NOT_VERIFIED'
+          ? 'Please verify your email first. We just sent you a new confirmation link.'
+          : error.message ?? 'Sign in failed. Please try again.'
+      )
       setLoading(false)
       return
     }

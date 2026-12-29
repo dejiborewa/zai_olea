@@ -1,15 +1,12 @@
-import { getSupabase } from '@/lib/supabase'
+import { getSql } from '@/lib/db'
 import { NextResponse } from 'next/server'
 
 export async function GET() {
-  const { error } = await getSupabase()
-    .from('orders')
-    .select('id')
-    .limit(1)
-
-  if (error) {
-    return NextResponse.json({ ok: false, error: error.message }, { status: 500 })
+  try {
+    await getSql().query('select 1')
+    return NextResponse.json({ ok: true })
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Database unreachable'
+    return NextResponse.json({ ok: false, error: message }, { status: 500 })
   }
-
-  return NextResponse.json({ ok: true })
 }

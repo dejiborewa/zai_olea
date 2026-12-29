@@ -1,13 +1,11 @@
 import Link from 'next/link'
 import CartIcon from './CartIcon'
-import { createServerSupabaseClient } from '@/lib/supabase.server'
+import { getSession } from '@/lib/session'
 import { logout } from '@/app/actions/auth'
 
 export default async function Navbar() {
-  const supabase = await createServerSupabaseClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const session = await getSession()
+  const user = session?.user
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur-sm">

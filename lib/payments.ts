@@ -1,0 +1,34 @@
+// Server-only: confirms a payment with Paystack before an order counts as paid.
+import { getOrderByRef, markOrderPaid } from '@/lib/data'
+import { verifyTransaction } from '@/lib/paystack'
+import { toKobo } from '@/lib/pricing'
+import type { Order } from '@/lib/types'
+
+export type ConfirmResult =
+  | { ok: true; order: Order }
+  | { ok: false; reason: 'not_found' | 'not_paid' | 'amount_mismatch' }
+
+/**
+ * Marks an order paid only if Paystack says the transaction succeeded for
+ * exactly the amount the server priced, in Naira. The browser's word that
+ * it paid is never enough.
+ */
+export async function confirmPayment(reference: string): Promise<ConfirmResult> {
+  const order = await getOrderByRef(reference)
+  if (!order) return { ok: false, reason: 'not_found' }
+  if (order.status !== 'pending') return { ok: true, order }
+
+  const tx = await verifyTransaction(reference)
+  if (tx.status !== 'success') return { ok: false, reason: 'not_paid' }
+
+  if (tx.currency !== 'NGN' || tx.amount !== toKobo(order.total)) {
+    console.error(
+      `[payments] amount mismatch on ${reference}: expected ${toKobo(order.total)} NGN kobo, ` +
+        `Paystack reports ${tx.amount} ${tx.currency}`
+    )
+    return { ok: false, reason: 'amount_mismatch' }
+  }
+
+  const paid = await markOrderPaid(reference)
+  return paid ? { ok: true, order: paid } : { ok: false, reason: 'not_found' }
+}

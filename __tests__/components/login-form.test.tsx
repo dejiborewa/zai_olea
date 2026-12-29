@@ -4,21 +4,21 @@ import userEvent from '@testing-library/user-event'
 
 const mockPush = vi.fn()
 const mockRefresh = vi.fn()
-const mockSignInWithPassword = vi.fn()
-const mockSignInWithOAuth = vi.fn()
+const mockSignInEmail = vi.fn()
+const mockSignInSocial = vi.fn()
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush, refresh: mockRefresh }),
   useSearchParams: () => new URLSearchParams(),
 }))
 
-vi.mock('@/lib/supabase', () => ({
-  createBrowserSupabaseClient: vi.fn(() => ({
-    auth: {
-      signInWithPassword: mockSignInWithPassword,
-      signInWithOAuth: mockSignInWithOAuth,
+vi.mock('@/lib/auth-client', () => ({
+  authClient: {
+    signIn: {
+      email: (...args: unknown[]) => mockSignInEmail(...args),
+      social: (...args: unknown[]) => mockSignInSocial(...args),
     },
-  })),
+  },
 }))
 
 vi.mock('next/link', () => ({
@@ -70,22 +70,22 @@ describe('LoginForm', () => {
     })
   })
 
-  it('calls signInWithPassword on valid submit', async () => {
-    mockSignInWithPassword.mockResolvedValue({ error: null })
+  it('calls signIn.email on valid submit', async () => {
+    mockSignInEmail.mockResolvedValue({ error: null })
     const { container } = render(<LoginPage />)
     await userEvent.type(getEmailInput(container), 'user@example.com')
     await userEvent.type(getPasswordInput(container), 'secret123')
     await userEvent.click(screen.getByRole('button', { name: /sign in/i }))
     await waitFor(() => {
-      expect(mockSignInWithPassword).toHaveBeenCalledWith({
+      expect(mockSignInEmail).toHaveBeenCalledWith({
         email: 'user@example.com',
         password: 'secret123',
       })
     })
   })
 
-  it('shows Supabase error message on failed sign in', async () => {
-    mockSignInWithPassword.mockResolvedValue({ error: { message: 'Invalid credentials' } })
+  it('shows auth error message on failed sign in', async () => {
+    mockSignInEmail.mockResolvedValue({ error: { message: 'Invalid credentials' } })
     const { container } = render(<LoginPage />)
     await userEvent.type(getEmailInput(container), 'user@example.com')
     await userEvent.type(getPasswordInput(container), 'secret123')
@@ -95,19 +95,19 @@ describe('LoginForm', () => {
     })
   })
 
-  it('calls signInWithOAuth when Google button is clicked', async () => {
-    mockSignInWithOAuth.mockResolvedValue({})
+  it('calls signIn.social when Google button is clicked', async () => {
+    mockSignInSocial.mockResolvedValue({})
     render(<LoginPage />)
     await userEvent.click(screen.getByRole('button', { name: /continue with google/i }))
     await waitFor(() => {
-      expect(mockSignInWithOAuth).toHaveBeenCalledWith(
+      expect(mockSignInSocial).toHaveBeenCalledWith(
         expect.objectContaining({ provider: 'google' })
       )
     })
   })
 
   it('disables sign-in button while loading', async () => {
-    mockSignInWithPassword.mockReturnValue(new Promise(() => {}))
+    mockSignInEmail.mockReturnValue(new Promise(() => {}))
     const { container } = render(<LoginPage />)
     await userEvent.type(getEmailInput(container), 'user@example.com')
     await userEvent.type(getPasswordInput(container), 'secret123')

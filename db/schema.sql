@@ -1,3 +1,7 @@
+-- Application schema for Neon Postgres.
+-- Run with `npm run db:setup` (also creates the Better Auth tables).
+-- Safe to re-run: every statement is idempotent.
+
 -- ─── Categories ──────────────────────────────────────────────────────────────
 create table if not exists categories (
   id         uuid        primary key default gen_random_uuid(),
@@ -36,14 +40,22 @@ create table if not exists orders (
   created_at       timestamptz not null default now()
 );
 
+create index if not exists orders_customer_email_idx on orders (customer_email);
+
+-- Price breakdown, filled in by the server when checkout starts.
+-- An order is created as 'pending' and only becomes 'paid' once Paystack
+-- confirms the exact amount.
+alter table orders add column if not exists subtotal        numeric(10,2);
+alter table orders add column if not exists delivery_fee    numeric(10,2) not null default 0;
+alter table orders add column if not exists delivery_region text;
+
 -- ─── Seed categories ──────────────────────────────────────────────────────────
 insert into categories (name, slug) values
   ('Body Oils',      'body-oils'),
   ('Reed Diffusers', 'reed-diffusers'),
   ('Car Diffusers',  'car-diffusers'),
   ('Incense', 'incense')
-on conflict (slug) do nothing
-returning *;
+on conflict (slug) do nothing;
 
 -- ─── Seed products ────────────────────────────────────────────────────────────
 insert into products (name, slug, description, price, category_id, stock_quantity, images, featured, size, scent)
@@ -156,5 +168,4 @@ values
     '',
     'Oud'
   )
-on conflict (slug) do nothing
-returning *;
+on conflict (slug) do nothing;

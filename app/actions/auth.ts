@@ -1,10 +1,10 @@
 'use server'
 
+import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { createServerSupabaseClient } from '@/lib/supabase.server'
+import { auth } from '@/lib/auth'
 
 export async function logout() {
-  const supabase = await createServerSupabaseClient()
-  await supabase.auth.signOut()
+  await auth.api.signOut({ headers: await headers() })
   redirect('/')
 }

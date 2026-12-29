@@ -4,9 +4,8 @@ import { InputHTMLAttributes, Suspense, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
 import Link from 'next/link'
-import Image from 'next/image'
+import SkeletonImage from '@/components/SkeletonImage'
 import { useCartStore } from '@/store/cart'
 import { formatPrice } from '@/lib/utils'
 import Button from '@/components/ui/Button'
@@ -14,34 +13,13 @@ import PhoneField from '@/components/ui/PhoneField'
 import SelectField from '@/components/ui/SelectField'
 import ConfirmLeaveModal from '@/components/ui/ConfirmLeaveModal'
 import { useConfirmLeave } from '@/hooks/useConfirmLeave'
-import { NIGERIA_STATE_NAMES, NIGERIA_STATES } from '@/lib/nigeria'
+import { LAGOS_AREAS, getDeliveryQuote } from '@/lib/delivery'
+import { checkoutFormSchema as schema } from '@/lib/checkout-schema'
+import { payForCart } from '@/lib/checkout-client'
+import DeliveryTotals from '@/components/DeliveryTotals'
 import type { CheckoutFormData } from '@/lib/types'
 
-function loadPaystack(): Promise<void> {
-  return new Promise((resolve) => {
-    if (window.PaystackPop) return resolve()
-    const existing = document.querySelector('script[src*="paystack"]')
-    if (existing) {
-      existing.addEventListener('load', () => resolve())
-      return
-    }
-    const script = document.createElement('script')
-    script.src = 'https://js.paystack.co/v1/inline.js'
-    script.onload = () => resolve()
-    document.body.appendChild(script)
-  })
-}
-
 const SESSION_DURATION_MS = 30 * 60 * 1000
-
-const schema = z.object({
-  full_name:        z.string().min(2, 'Full name is required'),
-  email:            z.string().email('Valid email is required'),
-  phone:            z.string().min(7, 'Valid phone number is required'),
-  address:          z.string().min(5, 'Address is required'),
-  city:             z.string().min(2, 'City is required'),
-  state:            z.string().min(2, 'State is required'),
-})
 
 function ValidDot() {
   return (
@@ -145,7 +123,6 @@ function GuestCheckoutContent() {
     register,
     handleSubmit,
     control,
-    setValue,
     watch,
     formState: { errors, isSubmitting },
   } = useForm<CheckoutFormData>({ resolver: zodResolver(schema) })
@@ -154,8 +131,9 @@ function GuestCheckoutContent() {
   const isDirty = Object.values(watched).some((v) => v && v !== '+234 ')
   const { open: confirmOpen, onStay, onLeave } = useConfirmLeave(isDirty && !expired)
 
-  const selectedState = watched.state
-  useEffect(() => { setValue('city', '') }, [selectedState, setValue])
+  const deliveryQuote = getDeliveryQuote(watched.city)
+  const [paymentError, setPaymentError] = useState<string | null>(null)
+  const grandTotal = cartTotal + (deliveryQuote?.fee ?? 0)
 
   if (items.length === 0) {
     return (
@@ -169,52 +147,17 @@ function GuestCheckoutContent() {
   }
 
   async function onSubmit(formData: CheckoutFormData) {
-    await loadPaystack()
-    return new Promise<void>((resolve) => {
-      const ref = `ZO_${Date.now()}`
-      const handler = window.PaystackPop.setup({
-        key: process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY!,
-        email: formData.email,
-        amount: cartTotal * 100,
-        currency: 'NGN',
-        ref,
-        metadata: {
-          custom_fields: [
-            { display_name: 'Customer Name', value: formData.full_name },
-            { display_name: 'Phone',         value: formData.phone },
-          ],
-        },
-        onClose: () => resolve(),
-        callback: (response) => {
-          const order = {
-            paystack_ref:     response.reference,
-            customer_name:    formData.full_name,
-            customer_email:   formData.email,
-            customer_phone:   formData.phone,
-            shipping_address: `${formData.address}, ${formData.city}, ${formData.state}`,
-            items,
-            total:            cartTotal,
-            status:           'paid',
-            created_at:       new Date().toISOString(),
-          }
-
-          localStorage.setItem(`order_${response.reference}`, JSON.stringify(order))
-
-          // Non-blocking — order is saved locally first
-          fetch('/api/orders', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(order),
-          }).catch(() => {})
-
-          sessionStorage.removeItem(`guest_checkout_${token}`)
-          clearCart()
-          router.push(`/order/${response.reference}`)
-          resolve()
-        },
-      })
-      handler.openIframe()
-    })
+    setPaymentError(null)
+    try {
+      const outcome = await payForCart(items, formData)
+      if (outcome.status === 'closed') return
+      // The confirmation page reads the server-confirmed order from here
+      localStorage.setItem(`order_${outcome.order.paystack_ref}`, JSON.stringify(outcome.order))
+      clearCart()
+      router.push(`/order/${outcome.order.paystack_ref}`)
+    } catch (err) {
+      setPaymentError(err instanceof Error ? err.message : 'Something went wrong. Please try again.')
+    }
   }
 
   return (
@@ -277,31 +220,14 @@ function GuestCheckoutContent() {
               {...register('address')}
             />
             <Controller
-              name="state"
-              control={control}
-              defaultValue=""
-              render={({ field }) => (
-                <SelectField
-                  label="State"
-                  placeholder="Select state"
-                  options={NIGERIA_STATE_NAMES}
-                  error={errors.state?.message}
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                />
-              )}
-            />
-            <Controller
               name="city"
               control={control}
               defaultValue=""
               render={({ field }) => (
                 <SelectField
-                  label="City"
-                  placeholder={watched.state ? 'Select city' : 'Select a state first'}
-                  options={watched.state ? (NIGERIA_STATES[watched.state] ?? []) : []}
-                  disabled={!watched.state}
+                  label="Delivery Area (Lagos only)"
+                  placeholder="Select your area"
+                  options={LAGOS_AREAS}
                   error={errors.city?.message}
                   value={field.value}
                   onChange={field.onChange}
@@ -316,8 +242,11 @@ function GuestCheckoutContent() {
               className="w-full mt-2"
               disabled={isSubmitting || expired}
             >
-              {isSubmitting ? 'Processing...' : `Pay ${formatPrice(cartTotal)}`}
+              {isSubmitting ? 'Processing...' : `Pay ${formatPrice(grandTotal)}`}
             </Button>
+            {paymentError && (
+              <p role="alert" className="text-xs text-red-400">{paymentError}</p>
+            )}
           </form>
 
           {/* Order summary */}
@@ -330,10 +259,9 @@ function GuestCheckoutContent() {
                 <div key={item.id} className="flex items-center gap-4 py-4">
                   <div className="relative w-16 h-16 shrink-0 bg-secondary overflow-hidden">
                     {item.image ? (
-                      <Image
+                      <SkeletonImage
                         src={`https://res.cloudinary.com/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload/w_128,q_auto,f_auto/${item.image}`}
                         alt={item.name}
-                        fill
                         className="object-cover"
                         sizes="64px"
                       />
@@ -356,10 +284,11 @@ function GuestCheckoutContent() {
                 </div>
               ))}
             </div>
-            <div className="flex justify-between font-medium text-sm pt-4 mt-4 border-t border-border">
-              <span>Total</span>
-              <span>{formatPrice(cartTotal)}</span>
-            </div>
+            <DeliveryTotals
+              subtotal={cartTotal}
+              quote={deliveryQuote}
+              pendingHint="Select your area"
+            />
           </div>
         </div>
       </div>
