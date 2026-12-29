@@ -46,14 +46,14 @@ describe('POST /api/checkout', () => {
     const json = await res.json()
 
     expect(res.status).toBe(200)
-    // 2 × ₦20,000 + ₦3,500 delivery (Ikoyi – VI – Lekki Phase 1)
-    expect(json.total).toBe(43500)
-    expect(json.amount).toBe(4350000)
+    // 2 × ₦20,000 + ₦6,000 delivery (Ikoyi – VI – Lekki Phase 1)
+    expect(json.total).toBe(46000)
+    expect(json.amount).toBe(4600000)
     expect(json.reference).toMatch(/^ZO_/)
     expect(mockCreatePendingOrder).toHaveBeenCalledWith(expect.objectContaining({
-      total: 43500,
+      total: 46000,
       subtotal: 40000,
-      delivery_fee: 3500,
+      delivery_fee: 6000,
       shipping_address: '12 Adeola Odeku Street, Victoria Island, Lagos',
       paystack_ref: json.reference,
     }))

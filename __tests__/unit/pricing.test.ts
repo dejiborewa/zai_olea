@@ -16,8 +16,8 @@ describe('priceOrder', () => {
     const priced = priceOrder([{ id: 'a', quantity: 2 }, { id: 'b', quantity: 1 }], products, 'Yaba')
     expect(priced.subtotal).toBe(38500.5)
     expect(priced.deliveryRegion).toBe('Yaba – Surulere')
-    expect(priced.deliveryFee).toBe(4000)
-    expect(priced.total).toBe(42500.5)
+    expect(priced.deliveryFee).toBe(5000)
+    expect(priced.total).toBe(43500.5)
     expect(priced.items.map((i) => i.price)).toEqual([15000, 8500.5])
   })
 
