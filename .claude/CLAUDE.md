@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This project uses **non-standard versions** that differ significantly from training data defaults:
 
-- **Next.js 16.2.1** — breaking changes from earlier versions; consult `node_modules/next/dist/docs/` before writing any code
+- **Next.js 16.5.3** — breaking changes from earlier versions; consult `node_modules/next/dist/docs/` before writing any code
 - **React 19.2.4**
 - **Tailwind CSS v4** — configuration is via `@import "tailwindcss"` and `@theme` in CSS, not `tailwind.config.js`
 - **ESLint v9** — flat config format (`eslint.config.mjs`), not `.eslintrc`
@@ -16,7 +16,7 @@ This project uses **non-standard versions** that differ significantly from train
 ## Commands
 
 ```bash
-npm run dev      # Start development server (http://localhost:3000)
+npm run dev      # Start development server (http://localhost:3001)
 npm run build    # Production build
 npm run start    # Start production server
 npm run lint     # Run ESLint
