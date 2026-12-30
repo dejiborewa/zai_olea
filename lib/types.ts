@@ -56,5 +56,7 @@ export interface Order {
   total: number
   status: 'pending' | 'paid' | 'fulfilled' | 'cancelled'
   paystack_ref: string
+  /** Paid, but there wasn't enough stock for every item: restock or refund */
+  stock_short?: boolean
   created_at?: string
 }

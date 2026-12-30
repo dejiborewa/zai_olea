@@ -49,6 +49,10 @@ alter table orders add column if not exists subtotal        numeric(10,2);
 alter table orders add column if not exists delivery_fee    numeric(10,2) not null default 0;
 alter table orders add column if not exists delivery_region text;
 
+-- True when an order was paid but there wasn't enough stock for every item
+-- (two customers paid for the last one). Restock or refund these.
+alter table orders add column if not exists stock_short boolean not null default false;
+
 -- ─── Seed categories ──────────────────────────────────────────────────────────
 insert into categories (name, slug) values
   ('Body Oils',      'body-oils'),

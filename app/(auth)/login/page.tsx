@@ -138,6 +138,12 @@ function LoginForm() {
           error={errors.password?.message}
           {...register('password')}
         />
+        <Link
+          href="/forgot-password"
+          className="self-end text-xs text-muted underline underline-offset-2 hover:text-foreground transition-colors"
+        >
+          Forgot password?
+        </Link>
 
         {serverError && (
           <p className="text-xs text-red-400 text-center">{serverError}</p>

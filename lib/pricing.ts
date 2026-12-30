@@ -13,7 +13,8 @@ export interface PricedOrder {
 }
 
 /**
- * Works out what an order costs, using only trusted prices.
+ * Works out what an order costs, using only trusted prices, and refuses it
+ * if there isn't enough stock.
  *
  * `products` must come from the database. Quantities and the delivery
  * or pickup choice come from the browser, but they only select things; they never set a price.
@@ -36,6 +37,14 @@ export function priceOrder(
     const product = byId.get(id)
     if (!product) {
       throw new PricingError('An item in your cart is no longer available. Please review your cart.')
+    }
+    if (product.stock_quantity < 1) {
+      throw new PricingError(`${product.name} is sold out. Please remove it from your cart.`)
+    }
+    if (quantity > product.stock_quantity) {
+      throw new PricingError(
+        `Only ${product.stock_quantity} of ${product.name} left. Please lower the quantity in your cart.`
+      )
     }
     items.push({
       id: product.id,

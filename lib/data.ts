@@ -75,7 +75,7 @@ export async function getProductsByIds(ids: string[]): Promise<Product[]> {
 const ORDER_COLUMNS = `
   id, customer_name, customer_email, customer_phone, shipping_address, items,
   subtotal::float8 as subtotal, delivery_fee::float8 as delivery_fee, delivery_region,
-  total::float8 as total, status, paystack_ref,
+  total::float8 as total, status, paystack_ref, stock_short,
   to_json(created_at) #>> '{}' as created_at
 `
 
@@ -128,14 +128,50 @@ export async function createPendingOrder(order: NewOrder): Promise<Order> {
   return rows[0] as Order
 }
 
-/**
- * Moves a pending order to 'paid'. Safe to call twice (the verify route and
- * the webhook can race): only the first call changes anything.
- */
-export async function markOrderPaid(paystackRef: string): Promise<Order | null> {
-  await getSql().query(
-    `update orders set status = 'paid' where paystack_ref = $1 and status = 'pending'`,
-    [paystackRef]
+// One statement, so the order is marked paid and stock reduced together or not
+// at all. Locking the order first means only one caller ever sees it as pending.
+// Products are locked in id order so two orders can't deadlock each other.
+// A product without enough stock is left alone and the order is flagged.
+const MARK_PAID = `
+  with target as materialized (
+    select id, items from orders
+    where paystack_ref = $1 and status = 'pending'
+    for update
+  ),
+  lines as materialized (
+    select (item->>'id')::uuid as product_id, sum((item->>'quantity')::int)::int as quantity
+    from target, jsonb_array_elements(target.items) as item
+    group by 1
+  ),
+  locked as materialized (
+    select id from products
+    where id in (select product_id from lines)
+    order by id
+    for update
+  ),
+  taken as (
+    update products p
+    set stock_quantity = p.stock_quantity - l.quantity
+    from lines l join locked on locked.id = l.product_id
+    where p.id = l.product_id and p.stock_quantity >= l.quantity
+    returning p.id
   )
-  return getOrderByRef(paystackRef)
+  update orders o
+  set status = 'paid',
+      stock_short = (select count(*) from taken) < (select count(*) from lines)
+  from target
+  where o.id = target.id
+  returning o.id
+`
+
+/**
+ * Moves a pending order to 'paid' and takes its items out of stock. Safe to
+ * call twice (the verify route and the webhook can race): only the first call
+ * changes anything, and only that call gets `newlyPaid: true`.
+ */
+export async function markOrderPaid(
+  paystackRef: string
+): Promise<{ order: Order | null; newlyPaid: boolean }> {
+  const changed = await getSql().query(MARK_PAID, [paystackRef])
+  return { order: await getOrderByRef(paystackRef), newlyPaid: changed.length > 0 }
 }
