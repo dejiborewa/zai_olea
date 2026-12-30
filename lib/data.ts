@@ -161,14 +161,17 @@ const MARK_PAID = `
       stock_short = (select count(*) from taken) < (select count(*) from lines)
   from target
   where o.id = target.id
+  returning o.id
 `
 
 /**
  * Moves a pending order to 'paid' and takes its items out of stock. Safe to
  * call twice (the verify route and the webhook can race): only the first call
- * changes anything.
+ * changes anything, and only that call gets `newlyPaid: true`.
  */
-export async function markOrderPaid(paystackRef: string): Promise<Order | null> {
-  await getSql().query(MARK_PAID, [paystackRef])
-  return getOrderByRef(paystackRef)
+export async function markOrderPaid(
+  paystackRef: string
+): Promise<{ order: Order | null; newlyPaid: boolean }> {
+  const changed = await getSql().query(MARK_PAID, [paystackRef])
+  return { order: await getOrderByRef(paystackRef), newlyPaid: changed.length > 0 }
 }

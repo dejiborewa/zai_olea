@@ -1,5 +1,6 @@
 // Server-only: confirms a payment with Paystack before an order counts as paid.
 import { getOrderByRef, markOrderPaid } from '@/lib/data'
+import { sendOrderConfirmation } from '@/lib/order-email'
 import { verifyTransaction } from '@/lib/paystack'
 import { toKobo } from '@/lib/pricing'
 import type { Order } from '@/lib/types'
@@ -11,7 +12,8 @@ export type ConfirmResult =
 /**
  * Marks an order paid only if Paystack says the transaction succeeded for
  * exactly the amount the server priced, in Naira. The browser's word that
- * it paid is never enough.
+ * it paid is never enough. The customer is emailed a receipt once, by whichever
+ * caller marks the order paid first.
  */
 export async function confirmPayment(reference: string): Promise<ConfirmResult> {
   const order = await getOrderByRef(reference)
@@ -29,9 +31,14 @@ export async function confirmPayment(reference: string): Promise<ConfirmResult> 
     return { ok: false, reason: 'amount_mismatch' }
   }
 
-  const paid = await markOrderPaid(reference)
-  if (paid?.stock_short) {
-    console.error(`[payments] ${reference} is paid but short of stock: restock or refund`)
+  const { order: paid, newlyPaid } = await markOrderPaid(reference)
+  if (!paid) return { ok: false, reason: 'not_found' }
+
+  if (newlyPaid) {
+    if (paid.stock_short) {
+      console.error(`[payments] ${reference} is paid but short of stock: restock or refund`)
+    }
+    await sendOrderConfirmation(paid)
   }
-  return paid ? { ok: true, order: paid } : { ok: false, reason: 'not_found' }
+  return { ok: true, order: paid }
 }

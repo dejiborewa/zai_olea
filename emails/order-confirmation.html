@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<!--
+  Order confirmation email. Edit the wording and styles here.
+
+  {{name}} is filled in for each order by lib/order-email.ts.
+  Text between "each:x" and "end:x" comments is repeated for every x, or left
+  out if there are none: that is how the item list, pickup details and stock
+  note appear only when they apply. Keep those comments in place.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your order is confirmed</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500&display=swap');
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: #fafaf8;
+      color: #1a1a1a;
+      font-family: 'Rubik', Arial, Helvetica, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrapper { max-width: 520px; margin: 0 auto; padding: 48px 24px; }
+    .logo {
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      margin-bottom: 48px;
+    }
+    .card { border: 1px solid #e8e3dc; padding: 40px; background: #ffffff; }
+    .label {
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #6b6b6b;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 22px; font-weight: 300; letter-spacing: -0.01em; margin-bottom: 16px; }
+    .intro { color: #6b6b6b; line-height: 1.7; margin-bottom: 32px; }
+    .note { background: #f5f0e8; padding: 14px 16px; margin-bottom: 32px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 32px; }
+    td { padding: 12px 0; border-top: 1px solid #e8e3dc; vertical-align: top; }
+    .price { text-align: right; white-space: nowrap; padding-left: 16px; }
+    .muted { color: #6b6b6b; }
+    .total td { font-weight: 500; }
+    .small { font-size: 12px; color: #6b6b6b; margin-top: 4px; }
+    .footer {
+      margin-top: 40px;
+      font-size: 11px;
+      color: #6b6b6b;
+      text-align: center;
+      line-height: 1.8;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="logo">Zai Olea</div>
+
+    <div class="card">
+      <p class="label">Order confirmed</p>
+      <h1>Thank you, {{first_name}}.</h1>
+      <p class="intro">We&rsquo;ve received your payment. Here is a summary of your order.</p>
+
+      <!-- each:stock_short -->
+      <p class="note">We&rsquo;re checking stock for part of your order and will contact you shortly.</p>
+      <!-- end:stock_short -->
+
+      <p class="label">Order {{reference}}</p>
+      <table role="presentation" cellpadding="0" cellspacing="0">
+        <!-- each:items -->
+        <tr>
+          <td>{{name}} <span class="muted">&times; {{quantity}}</span></td>
+          <td class="price">{{price}}</td>
+        </tr>
+        <!-- end:items -->
+        <tr>
+          <td class="muted">{{delivery_label}}</td>
+          <td class="price">{{delivery_fee}}</td>
+        </tr>
+        <tr class="total">
+          <td>Total paid</td>
+          <td class="price">{{total}}</td>
+        </tr>
+      </table>
+
+      <!-- each:delivery -->
+      <p class="label">Delivering to</p>
+      <p>{{address}}</p>
+      <p class="small">Delivery takes 2&ndash;3 working days.</p>
+      <!-- end:delivery -->
+
+      <!-- each:pickup -->
+      <p class="label">Collect from</p>
+      <p>{{location}}</p>
+      <p class="small">Pickup hours: {{hours}}</p>
+      <p class="small">{{notice}}</p>
+      <!-- end:pickup -->
+    </div>
+
+    <div class="footer">
+      &copy; {{year}} Zai Olea. All rights reserved.
+    </div>
+  </div>
+</body>
+</html>
