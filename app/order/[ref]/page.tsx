@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { formatPrice } from '@/lib/utils'
+import { STORE_PICKUP, isStorePickup } from '@/lib/delivery'
 import type { Order } from '@/lib/types'
 import Button from '@/components/ui/Button'
 
@@ -23,6 +24,8 @@ export default function OrderConfirmationPage() {
       </div>
     )
   }
+
+  const pickup = isStorePickup(order.delivery_region)
 
   return (
     <div className="mx-auto max-w-2xl px-4 sm:px-6 py-16 text-center">
@@ -58,9 +61,10 @@ export default function OrderConfirmationPage() {
         {order.delivery_fee != null && (
           <div className="flex justify-between text-sm pt-3 mt-1 border-t border-border">
             <span className="text-muted">
-              Delivery{order.delivery_region && <span className="text-xs"> &middot; {order.delivery_region}</span>}
+              {pickup ? STORE_PICKUP.label : 'Delivery'}
+              {order.delivery_region && !pickup && <span className="text-xs"> &middot; {order.delivery_region}</span>}
             </span>
-            <span>{formatPrice(order.delivery_fee)}</span>
+            <span>{order.delivery_fee === 0 ? 'Free' : formatPrice(order.delivery_fee)}</span>
           </div>
         )}
         <div className="flex justify-between font-medium text-sm pt-4 mt-4 border-t border-border">
@@ -68,8 +72,9 @@ export default function OrderConfirmationPage() {
           <span>{formatPrice(order.total)}</span>
         </div>
         <p className="text-xs text-muted mt-4">
-          Shipping to: {order.shipping_address}
+          {pickup ? 'Collect from' : 'Shipping to'}: {order.shipping_address}
         </p>
+        {pickup && <p className="text-xs text-muted mt-1">{STORE_PICKUP.notice}</p>}
       </div>
 
       <Link href="/shop">

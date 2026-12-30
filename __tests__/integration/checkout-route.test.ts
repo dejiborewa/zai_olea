@@ -12,6 +12,7 @@ vi.mock('@/lib/data', () => ({
 const PRODUCT_ID = '11111111-1111-4111-8111-111111111111'
 
 const customer = {
+  method: 'delivery',
   full_name: 'Jane Doe',
   email: 'jane@example.com',
   phone: '+234 8012345678',
@@ -46,17 +47,43 @@ describe('POST /api/checkout', () => {
     const json = await res.json()
 
     expect(res.status).toBe(200)
-    // 2 × ₦20,000 + ₦3,500 delivery (Ikoyi – VI – Lekki Phase 1)
-    expect(json.total).toBe(43500)
-    expect(json.amount).toBe(4350000)
+    // 2 × ₦20,000 + ₦6,000 delivery (Ikoyi – VI – Lekki Phase 1)
+    expect(json.total).toBe(46000)
+    expect(json.amount).toBe(4600000)
     expect(json.reference).toMatch(/^ZO_/)
     expect(mockCreatePendingOrder).toHaveBeenCalledWith(expect.objectContaining({
-      total: 43500,
+      total: 46000,
       subtotal: 40000,
-      delivery_fee: 3500,
+      delivery_fee: 6000,
       shipping_address: '12 Adeola Odeku Street, Victoria Island, Lagos',
       paystack_ref: json.reference,
     }))
+  })
+
+  it('takes a store pickup order without an address or fee', async () => {
+    const { POST } = await import('@/app/api/checkout/route')
+    const res = await POST(makeRequest({
+      customer: { ...customer, method: 'pickup', address: '', city: '' },
+      items: [{ id: PRODUCT_ID, quantity: 1 }],
+    }))
+    expect(res.status).toBe(200)
+    expect((await res.json()).amount).toBe(2000000)
+    expect(mockCreatePendingOrder).toHaveBeenCalledWith(expect.objectContaining({
+      total: 20000,
+      delivery_fee: 0,
+      delivery_region: 'Store pickup',
+      shipping_address: 'AP Filling Station, Ojodu (Weekdays, 10 AM – 4 PM)',
+    }))
+  })
+
+  it('still requires an address for delivery', async () => {
+    const { POST } = await import('@/app/api/checkout/route')
+    const res = await POST(makeRequest({
+      customer: { ...customer, address: '' },
+      items: [{ id: PRODUCT_ID, quantity: 1 }],
+    }))
+    expect(res.status).toBe(400)
+    expect(mockCreatePendingOrder).not.toHaveBeenCalled()
   })
 
   it('rejects areas outside Lagos delivery regions', async () => {

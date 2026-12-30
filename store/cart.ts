@@ -55,6 +55,12 @@ export const useCartStore = create<CartStore>()(
       itemCount: () =>
         get().items.reduce((sum, i) => sum + i.quantity, 0),
     }),
-    { name: 'zai-olea-cart' }
+    {
+      name: 'zai-olea-cart',
+      // Carts saved before the move to Neon hold product ids that no longer
+      // exist, so checkout rejects them. Bump this if ids ever change again.
+      version: 1,
+      migrate: () => ({ items: [] }),
+    }
   )
 )

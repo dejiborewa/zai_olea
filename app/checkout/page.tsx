@@ -13,10 +13,11 @@ import PhoneField from '@/components/ui/PhoneField'
 import SelectField from '@/components/ui/SelectField'
 import ConfirmLeaveModal from '@/components/ui/ConfirmLeaveModal'
 import { authClient } from '@/lib/auth-client'
-import { LAGOS_AREAS, getDeliveryQuote } from '@/lib/delivery'
-import { checkoutFormSchema as schema } from '@/lib/checkout-schema'
+import { LAGOS_AREAS, getFulfilmentQuote } from '@/lib/delivery'
+import { checkoutFormSchema, deliveryFormSchema } from '@/lib/checkout-schema'
 import { payForCart } from '@/lib/checkout-client'
 import DeliveryTotals from '@/components/DeliveryTotals'
+import FulfilmentPicker from '@/components/FulfilmentPicker'
 import { useConfirmLeave } from '@/hooks/useConfirmLeave'
 import type { CheckoutFormData } from '@/lib/types'
 
@@ -74,13 +75,17 @@ function MemberCheckoutContent() {
     setValue,
     watch,
     formState: { errors, isSubmitting },
-  } = useForm<CheckoutFormData>({ resolver: zodResolver(schema) })
+  } = useForm<CheckoutFormData>({
+    resolver: zodResolver(checkoutFormSchema),
+    defaultValues: { method: 'delivery', address: '', city: '' },
+  })
 
   const watched = watch()
-  const isDirty = Object.values(watched).some((v) => v && v !== '+234 ')
+  const isPickup = watched.method === 'pickup'
+  const isDirty = Object.entries(watched).some(([k, v]) => k !== 'method' && v && v !== '+234 ')
   const { open: confirmOpen, onStay, onLeave } = useConfirmLeave(isDirty)
 
-  const deliveryQuote = getDeliveryQuote(watched.city)
+  const deliveryQuote = getFulfilmentQuote(watched)
   const [paymentError, setPaymentError] = useState<string | null>(null)
   const grandTotal = cartTotal + (deliveryQuote?.fee ?? 0)
 
@@ -122,21 +127,23 @@ function MemberCheckoutContent() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-12">
         {/* Delivery form */}
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
+          <FulfilmentPicker field={register('method')} isPickup={isPickup} />
+
           <p className="text-[10px] tracking-[0.2em] uppercase text-muted">
-            Delivery Details
+            Your Details
           </p>
 
           <Field
             label="Full Name"
             error={errors.full_name?.message}
-            valid={schema.shape.full_name.safeParse(watched.full_name).success}
+            valid={deliveryFormSchema.shape.full_name.safeParse(watched.full_name).success}
             {...register('full_name')}
           />
           <Field
             label="Email"
             type="email"
             error={errors.email?.message}
-            valid={schema.shape.email.safeParse(watched.email).success}
+            valid={deliveryFormSchema.shape.email.safeParse(watched.email).success}
             readOnly={!!sessionEmail}
             className={sessionEmail ? 'opacity-60 cursor-not-allowed' : ''}
             {...register('email')}
@@ -149,35 +156,39 @@ function MemberCheckoutContent() {
               <PhoneField
                 label="Phone"
                 error={errors.phone?.message}
-                valid={schema.shape.phone.safeParse(field.value).success}
+                valid={deliveryFormSchema.shape.phone.safeParse(field.value).success}
                 value={field.value}
                 onChange={field.onChange}
                 onBlur={field.onBlur}
               />
             )}
           />
-          <Field
-            label="Address"
-            error={errors.address?.message}
-            valid={schema.shape.address.safeParse(watched.address).success}
-            {...register('address')}
-          />
-          <Controller
-            name="city"
-            control={control}
-            defaultValue=""
-            render={({ field }) => (
-              <SelectField
-                label="Delivery Area (Lagos only)"
-                placeholder="Select your area"
-                options={LAGOS_AREAS}
-                error={errors.city?.message}
-                value={field.value}
-                onChange={field.onChange}
-                onBlur={field.onBlur}
+          {!isPickup && (
+            <>
+              <Field
+                label="Address"
+                error={errors.address?.message}
+                valid={deliveryFormSchema.shape.address.safeParse(watched.address).success}
+                {...register('address')}
               />
-            )}
-          />
+              <Controller
+                name="city"
+                control={control}
+                defaultValue=""
+                render={({ field }) => (
+                  <SelectField
+                    label="Delivery Area (Lagos only)"
+                    placeholder="Select your area"
+                    options={LAGOS_AREAS}
+                    error={errors.city?.message}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                  />
+                )}
+              />
+            </>
+          )}
 
           <Button
             type="submit"

@@ -1,4 +1,4 @@
-import { getDeliveryQuote } from '@/lib/delivery'
+import { getFulfilmentQuote, type FulfilmentMethod } from '@/lib/delivery'
 import type { CartItem, Product } from '@/lib/types'
 
 export class PricingError extends Error {}
@@ -15,13 +15,13 @@ export interface PricedOrder {
 /**
  * Works out what an order costs, using only trusted prices.
  *
- * `products` must come from the database. Quantities and the area come from
- * the browser, but they only select things; they never set a price.
+ * `products` must come from the database. Quantities and the delivery
+ * or pickup choice come from the browser, but they only select things; they never set a price.
  */
 export function priceOrder(
   lines: { id: string; quantity: number }[],
   products: Product[],
-  area: string
+  fulfilment: { method: FulfilmentMethod; city: string }
 ): PricedOrder {
   const byId = new Map(products.map((p) => [p.id, p]))
 
@@ -48,7 +48,7 @@ export function priceOrder(
     })
   }
 
-  const quote = getDeliveryQuote(area)
+  const quote = getFulfilmentQuote(fulfilment)
   if (!quote) throw new PricingError('We don’t deliver to that area yet.')
 
   // Work in kobo to avoid floating-point drift, then convert back

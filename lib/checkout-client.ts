@@ -68,7 +68,7 @@ export async function payForCart(items: CartItem[], customer: CheckoutFormData):
         custom_fields: [
           { display_name: 'Customer Name', value: customer.full_name },
           { display_name: 'Phone',         value: customer.phone },
-          { display_name: 'Delivery',      value: `${customer.city} (${start.deliveryRegion})` },
+          { display_name: 'Delivery',      value: customer.method === 'pickup' ? start.deliveryRegion : `${customer.city} (${start.deliveryRegion})` },
         ],
       },
       onClose: () => resolve(null),

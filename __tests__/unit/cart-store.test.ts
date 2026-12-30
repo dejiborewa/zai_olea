@@ -100,3 +100,26 @@ describe('itemCount()', () => {
     expect(useCartStore.getState().itemCount()).toBe(3)
   })
 })
+
+describe('saved carts', () => {
+  const save = (version: number) =>
+    localStorage.setItem(
+      'zai-olea-cart',
+      JSON.stringify({
+        state: { items: [{ id: 'saved-id', name: 'Oil', price: 100, quantity: 1, image: '', slug: 'oil', size: null }] },
+        version,
+      })
+    )
+
+  it('discards a cart saved before the move to Neon', async () => {
+    save(0)
+    await useCartStore.persist.rehydrate()
+    expect(useCartStore.getState().items).toEqual([])
+  })
+
+  it('keeps a cart saved by the current version', async () => {
+    save(1)
+    await useCartStore.persist.rehydrate()
+    expect(useCartStore.getState().items).toHaveLength(1)
+  })
+})
