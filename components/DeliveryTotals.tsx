@@ -1,5 +1,5 @@
 import { formatPrice } from '@/lib/utils'
-import type { DeliveryQuote } from '@/lib/delivery'
+import { STORE_PICKUP, isStorePickup, type DeliveryQuote } from '@/lib/delivery'
 
 interface Props {
   subtotal: number
@@ -9,6 +9,8 @@ interface Props {
 }
 
 export default function DeliveryTotals({ subtotal, quote, pendingHint }: Props) {
+  const pickup = isStorePickup(quote?.label)
+
   return (
     <div className="flex flex-col gap-2 text-sm pt-4 mt-4 border-t border-border">
       <div className="flex justify-between">
@@ -17,11 +19,11 @@ export default function DeliveryTotals({ subtotal, quote, pendingHint }: Props) 
       </div>
       <div className="flex justify-between gap-4">
         <span className="text-muted">
-          Delivery
-          {quote && <span className="text-xs"> &middot; {quote.label}</span>}
+          {pickup ? STORE_PICKUP.label : 'Delivery'}
+          {quote && !pickup && <span className="text-xs"> &middot; {quote.label}</span>}
         </span>
         {quote ? (
-          <span>{formatPrice(quote.fee)}</span>
+          <span>{quote.fee === 0 ? 'Free' : formatPrice(quote.fee)}</span>
         ) : (
           <span className="text-xs text-muted text-right">{pendingHint}</span>
         )}
@@ -30,7 +32,7 @@ export default function DeliveryTotals({ subtotal, quote, pendingHint }: Props) 
         <span>Total</span>
         <span>{formatPrice(subtotal + (quote?.fee ?? 0))}</span>
       </div>
-      {quote && (
+      {quote && !pickup && (
         <p className="text-[11px] text-muted">Delivery fees are estimates for your area.</p>
       )}
     </div>

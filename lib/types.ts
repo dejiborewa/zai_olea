@@ -1,3 +1,5 @@
+import type { FulfilmentMethod } from './delivery'
+
 export interface Category {
   id: string
   name: string
@@ -31,11 +33,13 @@ export interface CartItem {
 }
 
 export interface CheckoutFormData {
+  method: FulfilmentMethod
   full_name: string
   email: string
   phone: string
+  /** Empty for store pickup */
   address: string
-  /** Lagos delivery area */
+  /** Lagos delivery area, empty for store pickup */
   city: string
 }
 

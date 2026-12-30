@@ -11,9 +11,11 @@ const product = (id: string, price: number): Product => ({
 
 const products = [product('a', 15000), product('b', 8500.5)]
 
+const to = (city: string) => ({ method: 'delivery' as const, city })
+
 describe('priceOrder', () => {
   it('uses database prices and adds the delivery fee for the area', () => {
-    const priced = priceOrder([{ id: 'a', quantity: 2 }, { id: 'b', quantity: 1 }], products, 'Yaba')
+    const priced = priceOrder([{ id: 'a', quantity: 2 }, { id: 'b', quantity: 1 }], products, to('Yaba'))
     expect(priced.subtotal).toBe(38500.5)
     expect(priced.deliveryRegion).toBe('Yaba – Surulere')
     expect(priced.deliveryFee).toBe(5000)
@@ -22,18 +24,25 @@ describe('priceOrder', () => {
   })
 
   it('merges duplicate lines for the same product', () => {
-    const priced = priceOrder([{ id: 'a', quantity: 1 }, { id: 'a', quantity: 2 }], products, 'Ikeja')
+    const priced = priceOrder([{ id: 'a', quantity: 1 }, { id: 'a', quantity: 2 }], products, to('Ikeja'))
     expect(priced.items).toHaveLength(1)
     expect(priced.items[0].quantity).toBe(3)
     expect(priced.subtotal).toBe(45000)
   })
 
   it('rejects products that are not in the database', () => {
-    expect(() => priceOrder([{ id: 'gone', quantity: 1 }], products, 'Yaba')).toThrow(PricingError)
+    expect(() => priceOrder([{ id: 'gone', quantity: 1 }], products, to('Yaba'))).toThrow(PricingError)
+  })
+
+  it('charges nothing for store pickup, whatever area was sent', () => {
+    const priced = priceOrder([{ id: 'a', quantity: 1 }], products, { method: 'pickup', city: 'Yaba' })
+    expect(priced.deliveryFee).toBe(0)
+    expect(priced.deliveryRegion).toBe('Store pickup')
+    expect(priced.total).toBe(15000)
   })
 
   it('rejects areas outside the delivery regions', () => {
-    expect(() => priceOrder([{ id: 'a', quantity: 1 }], products, 'Abuja')).toThrow(PricingError)
+    expect(() => priceOrder([{ id: 'a', quantity: 1 }], products, to('Abuja'))).toThrow(PricingError)
   })
 })
 

@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import { LAGOS_AREAS } from '@/lib/delivery'
 
-/** The delivery form, validated in the browser and again on the server */
-export const checkoutFormSchema = z.object({
+/** Every field on the checkout form, as needed for a delivery */
+export const deliveryFormSchema = z.object({
+  method:    z.literal('delivery'),
   full_name: z.string().trim().min(2, 'Full name is required'),
   email:     z.string().trim().email('Valid email is required'),
   phone:     z.string().trim().min(7, 'Valid phone number is required'),
@@ -12,6 +13,19 @@ export const checkoutFormSchema = z.object({
     .min(2, 'Please select your delivery area')
     .refine((area) => LAGOS_AREAS.includes(area), 'We don’t deliver to that area yet'),
 })
+
+/** Pickup needs no address: anything typed before switching is dropped */
+const pickupFormSchema = deliveryFormSchema.extend({
+  method:  z.literal('pickup'),
+  address: z.string().transform(() => ''),
+  city:    z.string().transform(() => ''),
+})
+
+/** The checkout form, validated in the browser and again on the server */
+export const checkoutFormSchema = z.discriminatedUnion('method', [
+  deliveryFormSchema,
+  pickupFormSchema,
+])
 
 /**
  * What the browser sends to start a payment: product ids and quantities only.

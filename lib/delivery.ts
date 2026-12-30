@@ -1,5 +1,5 @@
 /**
- * Delivery is Lagos-only. Lagos is split into small regions of neighbouring
+ * Delivery is Lagos-only, with free store pickup as the alternative. Lagos is split into small regions of neighbouring
  * areas: every area in a region is a short ride from the others, so one flat
  * estimated fee is fair for the whole region.
  *
@@ -8,6 +8,17 @@
  */
 
 export const DELIVERY_STATE = "Lagos";
+
+/** Where and when customers can collect an order. Edit the details here. */
+export const STORE_PICKUP = {
+  label: "Store pickup",
+  location: "AP Filling Station, Ojodu",
+  hours: "Weekdays, 10 AM – 4 PM",
+  notice: "We’ll call you when your order is ready to collect.",
+  fee: 0,
+};
+
+export type FulfilmentMethod = "delivery" | "pickup";
 
 export interface DeliveryRegion {
   id: string;
@@ -279,4 +290,20 @@ export function getDeliveryQuote(
   if (!area) return null;
   const region = LAGOS_DELIVERY_REGIONS.find((r) => r.areas.includes(area));
   return region ? { label: region.name, fee: region.fee } : null;
+}
+
+/** Quote for the customer's choice: free pickup, or delivery to their area */
+export function getFulfilmentQuote(choice: {
+  method: FulfilmentMethod;
+  city: string | undefined;
+}): DeliveryQuote | null {
+  if (choice.method === "pickup") {
+    return { label: STORE_PICKUP.label, fee: STORE_PICKUP.fee };
+  }
+  return getDeliveryQuote(choice.city);
+}
+
+/** Whether a quote or saved order is a store pickup, from its region label */
+export function isStorePickup(label: string | null | undefined): boolean {
+  return label === STORE_PICKUP.label;
 }
