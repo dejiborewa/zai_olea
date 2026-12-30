@@ -30,5 +30,8 @@ export async function confirmPayment(reference: string): Promise<ConfirmResult> 
   }
 
   const paid = await markOrderPaid(reference)
+  if (paid?.stock_short) {
+    console.error(`[payments] ${reference} is paid but short of stock: restock or refund`)
+  }
   return paid ? { ok: true, order: paid } : { ok: false, reason: 'not_found' }
 }

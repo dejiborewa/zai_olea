@@ -34,6 +34,20 @@ describe('priceOrder', () => {
     expect(() => priceOrder([{ id: 'gone', quantity: 1 }], products, to('Yaba'))).toThrow(PricingError)
   })
 
+  it('allows exactly the amount in stock', () => {
+    expect(priceOrder([{ id: 'a', quantity: 10 }], products, to('Yaba')).items[0].quantity).toBe(10)
+  })
+
+  it('refuses more than is in stock, counting duplicate lines together', () => {
+    expect(() => priceOrder([{ id: 'a', quantity: 6 }, { id: 'a', quantity: 5 }], products, to('Yaba')))
+      .toThrow('Only 10 of Product a left')
+  })
+
+  it('refuses a sold out product', () => {
+    expect(() => priceOrder([{ id: 'a', quantity: 1 }], [{ ...products[0], stock_quantity: 0 }], to('Yaba')))
+      .toThrow('Product a is sold out')
+  })
+
   it('charges nothing for store pickup, whatever area was sent', () => {
     const priced = priceOrder([{ id: 'a', quantity: 1 }], products, { method: 'pickup', city: 'Yaba' })
     expect(priced.deliveryFee).toBe(0)

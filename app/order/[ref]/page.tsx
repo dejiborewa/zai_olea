@@ -40,6 +40,12 @@ export default function OrderConfirmationPage() {
         <span className="text-foreground">{order.customer_email}</span>.
       </p>
 
+      {order.stock_short && (
+        <p role="status" className="bg-secondary px-4 py-3 text-sm mb-10">
+          We&apos;re checking stock for part of your order and will contact you shortly.
+        </p>
+      )}
+
       <div className="border border-border p-6 text-left mb-10">
         <p className="text-[10px] tracking-[0.2em] uppercase text-muted mb-4">
           Order Summary &middot; {order.paystack_ref}

@@ -32,7 +32,7 @@ describe('POST /api/checkout', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockGetProductsByIds.mockResolvedValue([
-      { id: PRODUCT_ID, name: 'Oud Oil', slug: 'oud-oil', price: 20000, images: ['img'], size: '30ml' },
+      { id: PRODUCT_ID, name: 'Oud Oil', slug: 'oud-oil', price: 20000, stock_quantity: 5, images: ['img'], size: '30ml' },
     ])
     mockCreatePendingOrder.mockImplementation(async (o) => ({ ...o, status: 'pending' }))
   })
@@ -98,6 +98,14 @@ describe('POST /api/checkout', () => {
     const { POST } = await import('@/app/api/checkout/route')
     const res = await POST(makeRequest({ customer, items: [{ id: PRODUCT_ID, quantity: 1 }] }))
     expect(res.status).toBe(422)
+    expect(mockCreatePendingOrder).not.toHaveBeenCalled()
+  })
+
+  it('refuses to start payment for more than is in stock', async () => {
+    const { POST } = await import('@/app/api/checkout/route')
+    const res = await POST(makeRequest({ customer, items: [{ id: PRODUCT_ID, quantity: 6 }] }))
+    expect(res.status).toBe(422)
+    expect((await res.json()).error).toMatch(/Only 5 of Oud Oil left/)
     expect(mockCreatePendingOrder).not.toHaveBeenCalled()
   })
 

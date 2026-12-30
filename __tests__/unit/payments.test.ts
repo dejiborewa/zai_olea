@@ -32,6 +32,14 @@ describe('confirmPayment', () => {
     expect(mockMarkOrderPaid).toHaveBeenCalledWith('ZO_1')
   })
 
+  it('accepts a payment that is short of stock and logs it', async () => {
+    mockVerify.mockResolvedValue({ status: 'success', amount: 4350000, currency: 'NGN' })
+    mockMarkOrderPaid.mockResolvedValue({ ...pending, status: 'paid', stock_short: true })
+    const { confirmPayment } = await import('@/lib/payments')
+    expect(await confirmPayment('ZO_1')).toMatchObject({ ok: true, order: { stock_short: true } })
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('short of stock'))
+  })
+
   it('refuses an underpayment', async () => {
     mockVerify.mockResolvedValue({ status: 'success', amount: 100, currency: 'NGN' })
     const { confirmPayment } = await import('@/lib/payments')

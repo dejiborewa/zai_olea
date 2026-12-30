@@ -31,4 +31,12 @@ describe('order confirmation', () => {
     expect(await screen.findByText(/Shipping to: 1 Herbert Macaulay Way/)).toBeInTheDocument()
     expect(screen.queryByText(/call you when/i)).not.toBeInTheDocument()
   })
+
+  it('tells the customer when part of a paid order is short of stock', async () => {
+    localStorage.setItem('order_ZO_1', JSON.stringify({
+      ...order, stock_short: true, shipping_address: '1 Herbert Macaulay Way, Yaba, Lagos',
+    }))
+    render(<OrderPage />)
+    expect(await screen.findByText(/checking stock for part of your order/i)).toBeInTheDocument()
+  })
 })
