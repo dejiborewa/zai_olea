@@ -1,8 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // The order email is read from disk when a payment is confirmed
+  // HTML emails are read from disk by the routes that send them
   outputFileTracingIncludes: {
+    "/api/auth/*": ["./emails/*.html"],
     "/api/checkout/verify": ["./emails/*.html"],
     "/api/paystack/webhook": ["./emails/*.html"],
   },
